@@ -106,7 +106,7 @@ export const refresh = async (req, res) => {
     const user = await User.findById(decode.id);
     if (!user || !user.refreshToken) throw new AppError(403, "Invalid refresh token");
 
-    const isValid = await bcrypt.compare(token, user.refreshToken); 
+    const isValid = await bcrypt.compare(token, user.refreshToken);
     if (!isValid) throw new AppError(403, "Invalid refresh token");
 
     const newAccessToken = await user.getAccessToken();
@@ -120,7 +120,7 @@ export const refresh = async (req, res) => {
 
 export const logout = async (req, res) => {
     await User.findByIdAndUpdate(req.user.id, { $unset: { refreshToken: 1 } });
-    res.clearCookie("refreshToken");
+    res.clearCookie("refreshToken", { ...cookieOptions, maxAge: undefined });
     res.json({ message: "Logout successful" });
 }
 
