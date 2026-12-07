@@ -9,7 +9,7 @@ import AppError from "../utils/AppError.js";
 const cookieOptions = {
     httpOnly: true,
     secure: true,
-    sameSite: "lax",
+    sameSite: "none",
     maxAge: 7 * 24 * 60 * 60 * 1000,
     path: "/",
 };
@@ -63,7 +63,7 @@ export const verify = async (req, res) => {
 
     const accessToken = await user.getAccessToken();
     const refreshToken = await user.getRefreshToken();
-    user.refreshToken = refreshToken;
+    user.refreshToken = await bcrypt.hash(refreshToken, 10);
     await user.save();
 
     res.cookie("refreshToken", refreshToken, cookieOptions)
@@ -86,7 +86,7 @@ export const login = async (req, res) => {
 
     const accessToken = await user.getAccessToken();
     const refreshToken = await user.getRefreshToken();
-    user.refreshToken = refreshToken;
+    user.refreshToken = await bcrypt.hash(refreshToken, 10);
     await user.save();
 
     res.cookie("refreshToken", refreshToken, cookieOptions)
@@ -102,12 +102,16 @@ export const refresh = async (req, res) => {
     if (!token) throw new AppError(401, "No refresh token");
 
     const decode = jwt.verify(token, process.env.REFRESH_TOKEN_SECRET);
+
     const user = await User.findById(decode.id);
-    if (!user || user.refreshToken !== token) throw new AppError(403, "Invalid refresh token");
+    if (!user || !user.refreshToken) throw new AppError(403, "Invalid refresh token");
+
+    const isValid = await bcrypt.compare(token, user.refreshToken); 
+    if (!isValid) throw new AppError(403, "Invalid refresh token");
 
     const newAccessToken = await user.getAccessToken();
     const newRefreshToken = await user.getRefreshToken();
-    user.refreshToken = newRefreshToken;
+    user.refreshToken = await bcrypt.hash(newRefreshToken, 10);
     await user.save();
 
     res.cookie("refreshToken", newRefreshToken, cookieOptions);
