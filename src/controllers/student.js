@@ -197,10 +197,10 @@ export const stripeWebhook = async (req, res) => {
             const paymentIntent = event.data.object;
 
             const sessions = await stripeInstance.checkout.sessions.list({
-                payment_intent: paymentIntent.id, limit: 1
+                payment_intent: paymentIntent.id
             });
 
-            const purchaseId = sessions.data[0]?.metadata?.purchaseId;
+            const { purchaseId } = sessions.data[0]?.metadata
             const purchase = await Purchase.findById(purchaseId);
             if (!purchase) break;
 
@@ -220,10 +220,10 @@ export const stripeWebhook = async (req, res) => {
         case 'payment_intent.payment_failed': {
             const paymentIntent = event.data.object;
             const sessions = await stripeInstance.checkout.sessions.list({
-                payment_intent: paymentIntent.id, limit:1
+                payment_intent: paymentIntent.id
             });
 
-            const purchaseId = sessions.data[0]?.metadata?.purchaseId;
+            const { purchaseId } = sessions.data[0]?.metadata
             await Purchase.findByIdAndUpdate(purchaseId, { status: "failed" });
             break;
         }
