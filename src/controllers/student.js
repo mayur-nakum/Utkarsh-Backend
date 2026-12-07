@@ -195,13 +195,14 @@ export const stripeWebhook = async (req, res) => {
     switch (event.type) {
         case 'payment_intent.succeeded': {
             const paymentIntent = event.data.object;
-            const session = await stripeInstance.checkout.sessions.list({
-                payment_intent: paymentIntent.id
+
+            const sessions = await stripeInstance.checkout.sessions.list({
+                payment_intent: paymentIntent.id, limit: 1
             });
 
-            const { purchaseId } = session.data[0].metadata;
+            const purchaseId = sessions.data[0]?.metadata?.purchaseId;
             const purchase = await Purchase.findById(purchaseId);
-            if (!purchase || purchase.status === "completed") break;
+            if (!purchase) break;
 
             await Course.findByIdAndUpdate(purchase.course, {
                 $addToSet: { enrolledStudents: purchase.user }
@@ -218,11 +219,11 @@ export const stripeWebhook = async (req, res) => {
 
         case 'payment_intent.payment_failed': {
             const paymentIntent = event.data.object;
-            const session = await stripeInstance.checkout.sessions.list({
-                payment_intent: paymentIntent.id
+            const sessions = await stripeInstance.checkout.sessions.list({
+                payment_intent: paymentIntent.id, limit:1
             });
 
-            const { purchaseId } = session.data[0].metadata;
+            const purchaseId = sessions.data[0]?.metadata?.purchaseId;
             await Purchase.findByIdAndUpdate(purchaseId, { status: "failed" });
             break;
         }
